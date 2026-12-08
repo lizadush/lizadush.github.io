@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js";
 import { getDatabase, ref, push, set, onValue } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-database.js";
 import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-analytics.js";
+import { getAuth, signInWithPopup, GithubAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js";
 
 // Конфигурация твоего проекта college-13be5
 const firebaseConfig = {
@@ -15,12 +16,52 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-getAnalytics(app);
+try { getAnalytics(app); } catch (e) { console.warn("Analytics:", e); }
 const database = getDatabase(app);
 
+// Auth + провайдер GitHub
+const auth = getAuth(app);
+const provider = new GithubAuthProvider();
+
+// Узел как у тебя — students
 const studentsRef = ref(database, 'students');
 
-// --- ОБРАБОТКА ФОРМЫ (Insert) ---
+// --- ВХОД / ВЫХОД ---
+const loginBtn = document.getElementById('github-login');
+const authStatus = document.getElementById('auth-status');
+
+let busy = false;
+loginBtn.addEventListener('click', async () => {
+  if (busy) return;
+  busy = true;
+  loginBtn.disabled = true;
+
+  try {
+    if (auth.currentUser) {
+      await signOut(auth);
+    } else {
+      await signInWithPopup(auth, provider);
+    }
+  } catch (error) {
+    console.error("Ошибка авторизации:", error);
+    alert("Не удалось войти: " + error.message);
+  } finally {
+    busy = false;
+    loginBtn.disabled = false;
+  }
+});
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    loginBtn.textContent = "Выйти";
+    authStatus.textContent = `Вы вошли как ${user.displayName || user.email || user.uid}`;
+  } else {
+    loginBtn.textContent = "Войти через GitHub";
+    authStatus.textContent = "";
+  }
+});
+
+// --- INSERT ---
 const form = document.getElementById('student-form');
 form.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -43,7 +84,7 @@ form.addEventListener('submit', (e) => {
     });
 });
 
-// --- ОТОБРАЖЕНИЕ ВСЕХ (Select в реальном времени) ---
+// --- SELECT (realtime) ---
 const displayElement = document.getElementById('student-display');
 
 onValue(studentsRef, (snapshot) => {
