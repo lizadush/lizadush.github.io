@@ -14,15 +14,10 @@
       --accent: #38bdf8;
       --accent-hover: #0ea5e9;
       --danger: #f87171;
-      --ok: #4ade80;
       --border: rgba(148, 163, 184, 0.18);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -34,10 +29,7 @@
       justify-content: center;
     }
 
-    .container {
-      width: 100%;
-      max-width: 720px;
-    }
+    .container { width: 100%; max-width: 720px; }
 
     h1 {
       font-size: 28px;
@@ -48,13 +40,8 @@
       -webkit-text-fill-color: transparent;
     }
 
-    .subtitle {
-      color: var(--muted);
-      font-size: 14px;
-      margin-bottom: 24px;
-    }
+    .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
 
-    /* Авторизация */
     .auth-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -68,13 +55,8 @@
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
     }
 
-    #auth-status {
-      font-size: 13px;
-      color: var(--muted);
-      margin-left: auto;
-    }
+    #auth-status { font-size: 13px; color: var(--muted); margin-left: auto; }
 
-    /* Кнопки */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -90,44 +72,25 @@
       color: #fff;
     }
 
-    .btn:hover {
-      transform: translateY(-1px);
-    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
-    .btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .btn-google {
-      background: #ffffff;
-      color: #1f2937;
-    }
-
-    .btn-google:hover {
-      background: #e5e7eb;
-    }
+    .btn-google { background: #ffffff; color: #1f2937; }
+    .btn-google:hover { background: #e5e7eb; }
 
     .btn-github {
       background: #24292e;
       color: #ffffff;
       border: 1px solid #3f4952;
     }
-
-    .btn-github:hover {
-      background: #30363d;
-    }
+    .btn-github:hover { background: #30363d; }
 
     .btn-logout {
       background: transparent;
       border: 1px solid var(--danger);
       color: var(--danger);
     }
-
-    .btn-logout:hover {
-      background: rgba(248, 113, 113, 0.12);
-    }
+    .btn-logout:hover { background: rgba(248, 113, 113, 0.12); }
 
     .btn-primary {
       background: linear-gradient(135deg, var(--accent), #6366f1);
@@ -136,18 +99,10 @@
       font-size: 15px;
       margin-top: 8px;
     }
+    .btn-primary:hover { background: linear-gradient(135deg, var(--accent-hover), #4f46e5); }
 
-    .btn-primary:hover {
-      background: linear-gradient(135deg, var(--accent-hover), #4f46e5);
-    }
+    .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
 
-    .btn svg {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
-    }
-
-    /* Форма */
     .form-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -157,15 +112,8 @@
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
     }
 
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .form-grid .full {
-      grid-column: 1 / -1;
-    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-grid .full { grid-column: 1 / -1; }
 
     input {
       width: 100%;
@@ -178,17 +126,12 @@
       outline: none;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-
-    input::placeholder {
-      color: #64748b;
-    }
-
+    input::placeholder { color: #64748b; }
     input:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
     }
 
-    /* Ошибки / уведомления */
     #error-box {
       display: none;
       background: rgba(248, 113, 113, 0.12);
@@ -202,18 +145,13 @@
       word-break: break-word;
     }
 
-    /* Список студентов */
     .list-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
     }
-
-    .list-header h2 {
-      font-size: 18px;
-      font-weight: 600;
-    }
+    .list-header h2 { font-size: 18px; font-weight: 600; }
 
     .count-badge {
       font-size: 12px;
@@ -223,10 +161,7 @@
       border-radius: 999px;
     }
 
-    #student-display {
-      display: grid;
-      gap: 12px;
-    }
+    #student-display { display: grid; gap: 12px; }
 
     .empty-state {
       color: var(--muted);
@@ -247,7 +182,6 @@
       gap: 14px;
       transition: border-color 0.2s ease, transform 0.15s ease;
     }
-
     .student-card:hover {
       border-color: rgba(56, 189, 248, 0.45);
       transform: translateY(-1px);
@@ -267,17 +201,8 @@
       flex-shrink: 0;
     }
 
-    .student-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .student-name {
-      font-size: 16px;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
+    .student-info { flex: 1; min-width: 0; }
+    .student-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
     .student-meta {
       font-size: 13px;
       color: var(--muted);
@@ -285,7 +210,6 @@
       flex-wrap: wrap;
       gap: 8px;
     }
-
     .tag {
       background: var(--card-2);
       padding: 2px 9px;
@@ -294,15 +218,8 @@
     }
 
     @media (max-width: 520px) {
-      .form-grid {
-        grid-template-columns: 1fr;
-      }
-
-      #auth-status {
-        width: 100%;
-        margin-left: 0;
-        order: 3;
-      }
+      .form-grid { grid-template-columns: 1fr; }
+      #auth-status { width: 100%; margin-left: 0; order: 3; }
     }
   </style>
 </head>
@@ -311,7 +228,6 @@
     <h1>Студенты колледжа</h1>
     <p class="subtitle">Realtime Database · Firebase · вход через Google и GitHub</p>
 
-    <!-- Блок авторизации -->
     <div id="auth-box" class="auth-card">
       <button id="google-login" class="btn btn-google" type="button">
         <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -330,6 +246,10 @@
         Войти через GitHub
       </button>
 
+      <button id="notify-btn" class="btn btn-github" type="button">
+        Включить уведомления
+      </button>
+
       <button id="logout-btn" class="btn btn-logout" type="button" style="display:none;">
         Выйти
       </button>
@@ -337,10 +257,8 @@
       <span id="auth-status"></span>
     </div>
 
-    <!-- Ошибки -->
     <div id="error-box"></div>
 
-    <!-- Форма добавления -->
     <div class="form-card">
       <form id="student-form">
         <div class="form-grid">
@@ -352,7 +270,6 @@
       </form>
     </div>
 
-    <!-- Список -->
     <div class="list-header">
       <h2>Список студентов</h2>
       <span id="count-badge" class="count-badge">0</span>
@@ -362,27 +279,7 @@
     </div>
   </div>
 
-  <!-- Внутри <body>, перед <script type="module" src="app.js"></script> -->
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js";
-  import { getMessaging, onMessage } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-messaging.js";
-
-  // Тот же конфиг, что и в app.js
-  const firebaseConfig = { /* ... твой конфиг ... */ };
-  const app = initializeApp(firebaseConfig);
-  const messaging = getMessaging(app);
-
-  // Когда вкладка активна, показываем уведомление вручную[reference:3]
-  onMessage(messaging, (payload) => {
-    console.log('Message received in foreground:', payload);
-    // Можно показать всплывающее уведомление в интерфейсе
-    new Notification(payload.notification?.title || 'Новый студент', {
-      body: payload.notification?.body,
-    });
-  });
-  
-</script>
-
+  <!-- Только один скрипт! Никаких дополнительных initializeApp здесь быть не должно -->
   <script type="module" src="app.js"></script>
 </body>
 </html>
