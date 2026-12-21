@@ -34,7 +34,7 @@ const firebaseConfig = {
 
 // ВСТАВЬ СЮДА СВОЙ VAPID-КЛЮЧ ИЗ FIREBASE CONSOLE:
 // Project settings -> Cloud Messaging -> Web Push certificates -> Key pair
-const VAPID_KEY = "ВСТАВЬ_СЮДА_VAPID_КЛЮЧ";
+const VAPID_KEY = "BPSlbQmF81lEv2ao6en_g6FEeJuc5SOPLpzmLcBNoNeqJeCRyTQce2JrWW2eJpEEwJg8bBkOm0NnCOTIniQTXmo";
 
 const app = initializeApp(firebaseConfig);
 try { getAnalytics(app); } catch (e) { console.warn("Analytics:", e); }
