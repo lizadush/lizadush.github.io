@@ -1,4 +1,3 @@
-// firebase-messaging-sw.js
 importScripts('https://www.gstatic.com/firebasejs/13.1.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/13.1.0/firebase-messaging-compat.js');
 
@@ -19,7 +18,7 @@ messaging.onBackgroundMessage((payload) => {
 
   const notificationTitle = payload.notification?.title || 'Новый студент';
   const notificationOptions = {
-    body: payload.notification?.body || 'В базу добавлен новый студент',
+    body: payload.notification?.body || 'Новое событие в базе студентов',
     icon: './favicon.png',
     data: payload.data || {}
   };
@@ -27,7 +26,6 @@ messaging.onBackgroundMessage((payload) => {
   self.registration.showNotification(notificationTitle, notificationOptions);
 });
 
-// Клик по уведомлению — открыть/сфокусировать страницу
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
