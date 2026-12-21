@@ -2,7 +2,6 @@
 importScripts('https://www.gstatic.com/firebasejs/13.1.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/13.1.0/firebase-messaging-compat.js');
 
-// Твой конфиг (должен совпадать с firebaseConfig в app.js)
 firebase.initializeApp({
   apiKey: "AIzaSyDp3Dar0NzjYpnzKP3IhXq4NiJr7TSr2gQ",
   authDomain: "college-13be5.firebaseapp.com",
@@ -15,16 +14,28 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
-// Обработка сообщений, когда вкладка в фоне или закрыта[reference:2]
 messaging.onBackgroundMessage((payload) => {
   console.log('[firebase-messaging-sw.js] Background message:', payload);
 
   const notificationTitle = payload.notification?.title || 'Новый студент';
   const notificationOptions = {
     body: payload.notification?.body || 'В базу добавлен новый студент',
-    icon: '/favicon.ico', // путь к иконке
-    data: payload.data
+    icon: './favicon.png',
+    data: payload.data || {}
   };
 
   self.registration.showNotification(notificationTitle, notificationOptions);
+});
+
+// Клик по уведомлению — открыть/сфокусировать страницу
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow('./');
+    })
+  );
 });
