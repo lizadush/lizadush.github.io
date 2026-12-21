@@ -3,7 +3,14 @@ import {
   getApps,
   getApp
 } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js";
-import { getDatabase, ref, push, set, onValue } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-database.js";
+import {
+  getDatabase,
+  ref,
+  push,
+  set,
+  update,
+  onValue
+} from "https://www.gstatic.com/firebasejs/13.1.0/firebase-database.js";
 import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-analytics.js";
 import {
   getAuth,
@@ -38,7 +45,6 @@ const firebaseConfig = {
 
 const VAPID_KEY = "BPSlbQmF81lEv2ao6en_g6FEeJuc5SOPLpzmLcBNoNeqJeCRyTQce2JrWW2eJpEEwJg8bBkOm0NnCOTIniQTXmo";
 
-// Защита от повторной инициализации [DEFAULT]
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 try { getAnalytics(app); } catch (e) { console.warn("Analytics:", e); }
@@ -58,6 +64,7 @@ const studentsRef = ref(database, "students");
 const authBox = document.getElementById("auth-box");
 const googleBtn = document.getElementById("google-login");
 const githubBtn = document.getElementById("github-login");
+const notifyBtn = document.getElementById("notify-btn");
 const logoutBtn = document.getElementById("logout-btn");
 const authStatus = document.getElementById("auth-status");
 const errorBox = document.getElementById("error-box");
@@ -80,6 +87,146 @@ function clearError() {
 }
 
 // =======================
+// SERVICE WORKER + FCM
+// =======================
+let swRegistration = null;
+let messagingInstance = null;
+let onMessageAttached = false;
+let currentFcmToken = null;
+
+async function initServiceWorker() {
+  if (!("serviceWorker" in navigator)) {
+    console.warn("Service Worker не поддерживается браузером");
+    return null;
+  }
+
+  try {
+    const swUrl = new URL("./firebase-messaging-sw.js", window.location.href).href;
+    swRegistration = await navigator.serviceWorker.register(swUrl, { scope: "./" });
+    console.log("Service Worker зарегистрирован:", swRegistration);
+    return swRegistration;
+  } catch (err) {
+    console.error("Ошибка регистрации Service Worker:", err);
+    return null;
+  }
+}
+
+/**
+ * Получает FCM-токен и сохраняет его в /fcmTokens.
+ * Если askPermission = true и разрешение ещё не выдано — запрашивает его.
+ * Возвращает токен или null.
+ */
+async function ensureFcmToken(askPermission = true) {
+  if (!VAPID_KEY || VAPID_KEY.includes("ВСТАВЬ")) {
+    throw new Error("Не указан VAPID_KEY в app.js");
+  }
+
+  const supported = await isSupported();
+  if (!supported) {
+    console.warn("FCM не поддерживается в этом браузере");
+    return null;
+  }
+
+  if (!("Notification" in window)) {
+    console.warn("Notification API не поддерживается");
+    return null;
+  }
+
+  if (Notification.permission === "denied") {
+    console.warn("Уведомления запрещены в настройках браузера");
+    return null;
+  }
+
+  if (Notification.permission === "default") {
+    if (!askPermission) return null;
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      console.warn("Пользователь не разрешил уведомления");
+      return null;
+    }
+  }
+
+  const reg = swRegistration || (await initServiceWorker());
+  if (!reg) throw new Error("Service Worker не зарегистрирован");
+
+  messagingInstance = messagingInstance || getMessaging(app);
+
+  const token = await getToken(messagingInstance, {
+    vapidKey: VAPID_KEY,
+    serviceWorkerRegistration: reg
+  });
+
+  if (!token) return null;
+
+  currentFcmToken = token;
+  console.log("FCM Token:", token);
+
+  // Сохраняем токен. uid = null, если пользователь ещё не вошёл.
+  await set(ref(database, `fcmTokens/${token}`), {
+    token,
+    uid: auth.currentUser?.uid || null,
+    updatedAt: Date.now(),
+    userAgent: navigator.userAgent
+  });
+
+  // Если пользователь уже вошёл — привязываем токен к профилю
+  if (auth.currentUser?.uid) {
+    await update(ref(database, `users/${auth.currentUser.uid}`), {
+      fcmToken: token
+    });
+  }
+
+  // Подписываемся на foreground-сообщения один раз
+  if (!onMessageAttached) {
+    onMessageAttached = true;
+    onMessage(messagingInstance, (payload) => {
+      console.log("FCM foreground message:", payload);
+      const title = payload.notification?.title || "Новое уведомление";
+      const body = payload.notification?.body || "";
+      showBrowserNotification(title, body);
+    });
+  }
+
+  if (notifyBtn) {
+    notifyBtn.textContent = "Уведомления включены ✓";
+    notifyBtn.disabled = true;
+  }
+
+  return token;
+}
+
+function showBrowserNotification(title, body) {
+  if (!("Notification" in window)) return;
+  if (Notification.permission !== "granted") return;
+
+  if (swRegistration) {
+    swRegistration.showNotification(title, {
+      body,
+      icon: "./favicon.png"
+    }).catch(() => {
+      new Notification(title, { body, icon: "./favicon.png" });
+    });
+  } else {
+    new Notification(title, { body, icon: "./favicon.png" });
+  }
+}
+
+notifyBtn?.addEventListener("click", async () => {
+  clearError();
+  try {
+    const token = await ensureFcmToken(true);
+    if (!token) {
+      showError("Уведомления не включены", {
+        code: "permission-or-token",
+        message: "Разрешение не выдано или не удалось получить FCM-токен."
+      });
+    }
+  } catch (error) {
+    showError("Ошибка настройки FCM:", error);
+  }
+});
+
+// =======================
 // АВТОРИЗАЦИЯ (Google / GitHub)
 // =======================
 getRedirectResult(auth)
@@ -98,6 +245,14 @@ async function login(provider, providerName) {
   githubBtn.disabled = true;
 
   try {
+    // ВАЖНО: сначала получаем и сохраняем FCM-токен в базу,
+    // чтобы триггер auth.user().onCreate гарантированно нашёл токен.
+    try {
+      await ensureFcmToken(true);
+    } catch (fcmError) {
+      console.warn("Не удалось подготовить FCM перед входом:", fcmError);
+    }
+
     await signInWithPopup(auth, provider);
   } catch (error) {
     const fallbackCodes = [
@@ -131,6 +286,12 @@ githubBtn.addEventListener("click", () => login(githubProvider, "GitHub"));
 logoutBtn.addEventListener("click", async () => {
   clearError();
   try {
+    if (currentFcmToken) {
+      // Отвязываем токен от пользователя при выходе
+      await update(ref(database, `fcmTokens/${currentFcmToken}`), {
+        uid: null
+      });
+    }
     await signOut(auth);
   } catch (error) {
     showError("Ошибка выхода:", error);
@@ -138,131 +299,41 @@ logoutBtn.addEventListener("click", async () => {
 });
 
 // =======================
-// PUSH-УВЕДОМЛЕНИЯ (FCM + Service Worker)
-// =======================
-let swRegistration = null;
-let messaging = null;
-
-let notifyBtn = document.getElementById("notify-btn");
-if (!notifyBtn && authBox) {
-  notifyBtn = document.createElement("button");
-  notifyBtn.id = "notify-btn";
-  notifyBtn.type = "button";
-  notifyBtn.className = "btn btn-github";
-  notifyBtn.textContent = "Включить уведомления";
-  authBox.appendChild(notifyBtn);
-}
-
-async function initServiceWorker() {
-  if (!("serviceWorker" in navigator)) {
-    console.warn("Service Worker не поддерживается браузером");
-    return null;
-  }
-
-  try {
-    const swUrl = new URL("./firebase-messaging-sw.js", window.location.href).href;
-    swRegistration = await navigator.serviceWorker.register(swUrl, { scope: "./" });
-    console.log("Service Worker зарегистрирован:", swRegistration);
-    return swRegistration;
-  } catch (err) {
-    console.error("Ошибка регистрации Service Worker:", err);
-    return null;
-  }
-}
-
-async function setupFCM() {
-  clearError();
-
-  if (!VAPID_KEY || VAPID_KEY.includes("ВСТАВЬ")) {
-    showError("Не указан VAPID-ключ", {
-      code: "missing-vapid-key",
-      message: "Открой Firebase Console → Project settings → Cloud Messaging → Web Push certificates, сгенерируй ключ и вставь его в VAPID_KEY в app.js"
-    });
-    return;
-  }
-
-  try {
-    const supported = await isSupported();
-    if (!supported) {
-      throw new Error("FCM не поддерживается в этом браузере (попробуй Chrome/Edge без инкогнито).");
-    }
-
-    if (Notification.permission === "denied") {
-      throw new Error("Уведомления запрещены в настройках браузера для этого сайта.");
-    }
-
-    const permission = await Notification.requestPermission();
-    if (permission !== "granted") {
-      throw new Error("Пользователь не разрешил уведомления.");
-    }
-
-    const reg = swRegistration || (await initServiceWorker());
-    if (!reg) throw new Error("Service Worker не зарегистрирован.");
-
-    messaging = messaging || getMessaging(app);
-
-    const token = await getToken(messaging, {
-      vapidKey: VAPID_KEY,
-      serviceWorkerRegistration: reg
-    });
-
-    if (!token) throw new Error("Не удалось получить FCM-токен.");
-
-    console.log("FCM Token:", token);
-
-    await set(ref(database, `fcmTokens/${token}`), {
-      token,
-      updatedAt: Date.now(),
-      userAgent: navigator.userAgent
-    });
-
-    if (notifyBtn) {
-      notifyBtn.textContent = "Уведомления включены ✓";
-      notifyBtn.disabled = true;
-    }
-
-    onMessage(messaging, (payload) => {
-      console.log("FCM foreground message:", payload);
-      const title = payload.notification?.title || "Новый студент";
-      const body = payload.notification?.body || "В базу добавлен новый студент";
-      showBrowserNotification(title, body);
-    });
-  } catch (error) {
-    console.error("Ошибка настройки FCM:", error);
-    showError("Push-уведомления не включены:", error);
-  }
-}
-
-function showBrowserNotification(title, body) {
-  if (!("Notification" in window)) return;
-  if (Notification.permission !== "granted") return;
-
-  if (swRegistration) {
-    swRegistration.showNotification(title, {
-      body,
-      icon: "./favicon.png"
-    }).catch(() => {
-      new Notification(title, { body });
-    });
-  } else {
-    new Notification(title, { body });
-  }
-}
-
-notifyBtn?.addEventListener("click", setupFCM);
-
-// Регистрируем SW при загрузке страницы
-initServiceWorker();
-
-// =======================
 // СОСТОЯНИЕ АВТОРИЗАЦИИ
 // =======================
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
   if (user) {
     googleBtn.style.display = "none";
     githubBtn.style.display = "none";
     logoutBtn.style.display = "inline-flex";
     authStatus.textContent = `Вы вошли как ${user.displayName || user.email || user.uid}`;
+
+    // Сохраняем/обновляем профиль пользователя в /users/{uid}
+    try {
+      await update(ref(database, `users/${user.uid}`), {
+        uid: user.uid,
+        displayName: user.displayName || null,
+        email: user.email || null,
+        photoURL: user.photoURL || null,
+        lastLogin: Date.now()
+      });
+
+      if (currentFcmToken) {
+        await update(ref(database, `fcmTokens/${currentFcmToken}`), {
+          uid: user.uid
+        });
+        await update(ref(database, `users/${user.uid}`), {
+          fcmToken: currentFcmToken
+        });
+      }
+    } catch (e) {
+      console.warn("Не удалось обновить профиль пользователя:", e);
+    }
+
+    // Если разрешение уже дано — обновим токен и привяжем к uid
+    if ("Notification" in window && Notification.permission === "granted") {
+      ensureFcmToken(false).catch((e) => console.warn("FCM auto-refresh:", e));
+    }
   } else {
     googleBtn.style.display = "inline-flex";
     githubBtn.style.display = "inline-flex";
@@ -369,3 +440,11 @@ onValue(
     displayElement.innerHTML = `<div class="empty-state">Ошибка загрузки данных.</div>`;
   }
 );
+
+// Регистрируем Service Worker при загрузке страницы
+initServiceWorker();
+
+// Если разрешение уже было выдано ранее — тихо обновим токен
+if ("Notification" in window && Notification.permission === "granted") {
+  ensureFcmToken(false).catch((e) => console.warn("FCM init on load:", e));
+}
