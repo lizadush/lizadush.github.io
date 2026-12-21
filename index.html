@@ -362,6 +362,27 @@
     </div>
   </div>
 
+  <!-- Внутри <body>, перед <script type="module" src="app.js"></script> -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js";
+  import { getMessaging, onMessage } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-messaging.js";
+
+  // Тот же конфиг, что и в app.js
+  const firebaseConfig = { /* ... твой конфиг ... */ };
+  const app = initializeApp(firebaseConfig);
+  const messaging = getMessaging(app);
+
+  // Когда вкладка активна, показываем уведомление вручную[reference:3]
+  onMessage(messaging, (payload) => {
+    console.log('Message received in foreground:', payload);
+    // Можно показать всплывающее уведомление в интерфейсе
+    new Notification(payload.notification?.title || 'Новый студент', {
+      body: payload.notification?.body,
+    });
+  });
+  
+</script>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>
