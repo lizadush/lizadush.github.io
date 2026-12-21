@@ -1,4 +1,8 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js";
+import {
+  initializeApp,
+  getApps,
+  getApp
+} from "https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js";
 import { getDatabase, ref, push, set, onValue } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-database.js";
 import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-analytics.js";
 import {
@@ -32,11 +36,11 @@ const firebaseConfig = {
   measurementId: "G-TQYYXF46QR"
 };
 
-// ВСТАВЬ СЮДА СВОЙ VAPID-КЛЮЧ ИЗ FIREBASE CONSOLE:
-// Project settings -> Cloud Messaging -> Web Push certificates -> Key pair
 const VAPID_KEY = "BPSlbQmF81lEv2ao6en_g6FEeJuc5SOPLpzmLcBNoNeqJeCRyTQce2JrWW2eJpEEwJg8bBkOm0NnCOTIniQTXmo";
 
-const app = initializeApp(firebaseConfig);
+// Защита от повторной инициализации [DEFAULT]
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+
 try { getAnalytics(app); } catch (e) { console.warn("Analytics:", e); }
 
 const database = getDatabase(app);
@@ -139,7 +143,6 @@ logoutBtn.addEventListener("click", async () => {
 let swRegistration = null;
 let messaging = null;
 
-// Кнопка включения уведомлений (создаётся сама, если её нет в HTML)
 let notifyBtn = document.getElementById("notify-btn");
 if (!notifyBtn && authBox) {
   notifyBtn = document.createElement("button");
@@ -157,7 +160,6 @@ async function initServiceWorker() {
   }
 
   try {
-    // Важно: относительный путь работает и в корне, и в /Flutter/ на GitHub Pages
     const swUrl = new URL("./firebase-messaging-sw.js", window.location.href).href;
     swRegistration = await navigator.serviceWorker.register(swUrl, { scope: "./" });
     console.log("Service Worker зарегистрирован:", swRegistration);
@@ -174,7 +176,7 @@ async function setupFCM() {
   if (!VAPID_KEY || VAPID_KEY.includes("ВСТАВЬ")) {
     showError("Не указан VAPID-ключ", {
       code: "missing-vapid-key",
-      message: "Открой Firebase Console → Project settings → Cloud Messaging → Web Push certificates, сгенерируй ключ и вставь его в переменную VAPID_KEY в app.js"
+      message: "Открой Firebase Console → Project settings → Cloud Messaging → Web Push certificates, сгенерируй ключ и вставь его в VAPID_KEY в app.js"
     });
     return;
   }
@@ -208,7 +210,6 @@ async function setupFCM() {
 
     console.log("FCM Token:", token);
 
-    // Сохраняем токен в Realtime Database
     await set(ref(database, `fcmTokens/${token}`), {
       token,
       updatedAt: Date.now(),
@@ -220,7 +221,6 @@ async function setupFCM() {
       notifyBtn.disabled = true;
     }
 
-    // Сообщения, когда вкладка открыта (на переднем плане)
     onMessage(messaging, (payload) => {
       console.log("FCM foreground message:", payload);
       const title = payload.notification?.title || "Новый студент";
@@ -240,7 +240,7 @@ function showBrowserNotification(title, body) {
   if (swRegistration) {
     swRegistration.showNotification(title, {
       body,
-      badge: "./favicon.png"
+      icon: "./favicon.png"
     }).catch(() => {
       new Notification(title, { body });
     });
@@ -251,7 +251,7 @@ function showBrowserNotification(title, body) {
 
 notifyBtn?.addEventListener("click", setupFCM);
 
-// Регистрируем SW при загрузке страницы (нужно для фоновых пушей)
+// Регистрируем SW при загрузке страницы
 initServiceWorker();
 
 // =======================
@@ -304,7 +304,7 @@ form.addEventListener("submit", (e) => {
 const displayElement = document.getElementById("student-display");
 const countBadge = document.getElementById("count-badge");
 
-let knownKeys = null; // чтобы отличить начальную загрузку от нового студента
+let knownKeys = null;
 
 function escapeHtml(value) {
   return String(value ?? "-")
@@ -329,7 +329,6 @@ onValue(
     const entries = Object.entries(data);
     countBadge.textContent = String(entries.length);
 
-    // Проверка: появился ли новый ключ после первичной загрузки
     const currentKeys = new Set(entries.map(([k]) => k));
     if (knownKeys !== null) {
       for (const [k, s] of entries) {
